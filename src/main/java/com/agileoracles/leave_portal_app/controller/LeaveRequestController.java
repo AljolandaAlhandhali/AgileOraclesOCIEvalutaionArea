@@ -1,6 +1,7 @@
 package com.agileoracles.leave_portal_app.controller;
 
 import com.agileoracles.leave_portal_app.dto.LeaveRequestResponse;
+import com.agileoracles.leave_portal_app.service.FileContentService;
 import com.agileoracles.leave_portal_app.service.FileValidationService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -15,11 +16,14 @@ import org.springframework.web.multipart.MultipartFile;
 public class LeaveRequestController {
 
     private final FileValidationService fileValidationService;
+    private final FileContentService fileContentService;
 
     public LeaveRequestController(
-            FileValidationService fileValidationService
+            FileValidationService fileValidationService,
+            FileContentService fileContentService
     ) {
         this.fileValidationService = fileValidationService;
+        this.fileContentService = fileContentService;
     }
 
     @PostMapping(
@@ -32,11 +36,14 @@ public class LeaveRequestController {
 
         fileValidationService.validate(file);
 
+        String content = fileContentService.readContent(file);
+
         LeaveRequestResponse response =
                 new LeaveRequestResponse(
                         file.getOriginalFilename(),
                         file.getSize(),
-                        file.getContentType()
+                        file.getContentType(),
+                        content
                 );
 
         return ResponseEntity.ok(response);
