@@ -1,5 +1,6 @@
 package com.agileoracles.leave_portal_app.dto;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 
 public class LeaveRequestResponse {
@@ -11,6 +12,9 @@ public class LeaveRequestResponse {
     private String leaveCategory;
     private List<String> matchedKeywords;
     private String reason;
+    private OffsetDateTime uploadTimestamp;
+    private String objectName;
+    private String objectId;
 
     public LeaveRequestResponse() {
     }
@@ -22,7 +26,10 @@ public class LeaveRequestResponse {
             String content,
             String leaveCategory,
             List<String> matchedKeywords,
-            String reason
+            String reason,
+            OffsetDateTime uploadTimestamp,
+            String objectName,
+            String objectId
     ) {
         this.fileName = fileName;
         this.fileSize = fileSize;
@@ -31,6 +38,9 @@ public class LeaveRequestResponse {
         this.leaveCategory = leaveCategory;
         this.matchedKeywords = matchedKeywords;
         this.reason = reason;
+        this.uploadTimestamp = uploadTimestamp;
+        this.objectName = objectName;
+        this.objectId = objectId;
     }
 
     public String getFileName() {
@@ -89,5 +99,31 @@ public class LeaveRequestResponse {
 
     public void setReason(String reason) {
         this.reason = reason;
+    }
+
+    public OffsetDateTime getUploadTimestamp() {
+        return uploadTimestamp;
+    }
+
+    public void setUploadTimestamp(
+            OffsetDateTime uploadTimestamp
+    ) {
+        this.uploadTimestamp = uploadTimestamp;
+    }
+
+    public String getObjectName() {
+        return objectName;
+    }
+
+    public void setObjectName(String objectName) {
+        this.objectName = objectName;
+    }
+
+    public String getObjectId() {
+        return objectId;
+    }
+
+    public void setObjectId(String objectId) {
+        this.objectId = objectId;
     }
 }
