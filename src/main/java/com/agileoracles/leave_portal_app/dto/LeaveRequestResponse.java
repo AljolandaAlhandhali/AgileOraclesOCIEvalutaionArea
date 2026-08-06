@@ -1,11 +1,16 @@
 package com.agileoracles.leave_portal_app.dto;
 
+import java.util.List;
+
 public class LeaveRequestResponse {
 
     private String fileName;
     private long fileSize;
     private String contentType;
     private String content;
+    private String leaveCategory;
+    private List<String> matchedKeywords;
+    private String reason;
 
     public LeaveRequestResponse() {
     }
@@ -14,12 +19,18 @@ public class LeaveRequestResponse {
             String fileName,
             long fileSize,
             String contentType,
-            String content
+            String content,
+            String leaveCategory,
+            List<String> matchedKeywords,
+            String reason
     ) {
         this.fileName = fileName;
         this.fileSize = fileSize;
         this.contentType = contentType;
         this.content = content;
+        this.leaveCategory = leaveCategory;
+        this.matchedKeywords = matchedKeywords;
+        this.reason = reason;
     }
 
     public String getFileName() {
@@ -52,5 +63,31 @@ public class LeaveRequestResponse {
 
     public void setContent(String content) {
         this.content = content;
+    }
+
+    public String getLeaveCategory() {
+        return leaveCategory;
+    }
+
+    public void setLeaveCategory(String leaveCategory) {
+        this.leaveCategory = leaveCategory;
+    }
+
+    public List<String> getMatchedKeywords() {
+        return matchedKeywords;
+    }
+
+    public void setMatchedKeywords(
+            List<String> matchedKeywords
+    ) {
+        this.matchedKeywords = matchedKeywords;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public void setReason(String reason) {
+        this.reason = reason;
     }
 }
