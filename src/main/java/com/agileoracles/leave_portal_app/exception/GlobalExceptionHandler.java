@@ -74,6 +74,18 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Map<String, Object>>
+    handleOciUploadException(
+            IllegalStateException exception
+    ) {
+
+        return buildErrorResponse(
+                HttpStatus.BAD_GATEWAY,
+                exception.getMessage()
+        );
+    }
+
     private ResponseEntity<Map<String, Object>>
     buildErrorResponse(
             HttpStatus status,
