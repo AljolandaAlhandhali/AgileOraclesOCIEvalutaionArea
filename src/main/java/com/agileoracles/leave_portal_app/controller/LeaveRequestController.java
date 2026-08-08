@@ -9,6 +9,8 @@ import com.agileoracles.leave_portal_app.service.LeaveCategorizationService;
 import com.agileoracles.leave_portal_app.service.OciObjectStorageService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -23,10 +25,8 @@ public class LeaveRequestController {
 
     private final FileValidationService fileValidationService;
     private final FileContentService fileContentService;
-    private final LeaveCategorizationService
-            leaveCategorizationService;
-    private final OciObjectStorageService
-            ociObjectStorageService;
+    private final LeaveCategorizationService leaveCategorizationService;
+    private final OciObjectStorageService ociObjectStorageService;
 
     public LeaveRequestController(
             FileValidationService fileValidationService,
@@ -36,37 +36,64 @@ public class LeaveRequestController {
     ) {
         this.fileValidationService = fileValidationService;
         this.fileContentService = fileContentService;
-        this.leaveCategorizationService =
-                leaveCategorizationService;
-        this.ociObjectStorageService =
-                ociObjectStorageService;
+        this.leaveCategorizationService = leaveCategorizationService;
+        this.ociObjectStorageService = ociObjectStorageService;
     }
 
     @PostMapping(
             value = "/upload",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
-    public ResponseEntity<LeaveRequestResponse>
-    uploadLeaveRequest(
-            @RequestParam("file") MultipartFile file
+    public ResponseEntity<LeaveRequestResponse> uploadLeaveRequest(
+            @RequestParam("file") MultipartFile file,
+            @AuthenticationPrincipal OAuth2User oauth2User
     ) {
 
+        // Validate uploaded file
         fileValidationService.validate(file);
 
+        // Read file content
         String content =
                 fileContentService.readContent(file);
 
+        // Categorize leave request
         CategorizationResult categorizationResult =
                 leaveCategorizationService.categorize(content);
 
+        // Upload original file to OCI Object Storage
         OciUploadResult ociUploadResult =
                 ociObjectStorageService.upload(file);
 
+        // Get authenticated user email
+        String authenticatedUser =
+                oauth2User.getAttribute("email");
+
+        if (authenticatedUser == null || authenticatedUser.isBlank()) {
+            authenticatedUser = oauth2User.getName();
+        }
+
+        // Resolve content type
+        String contentType = file.getContentType();
+
+        if (contentType == null
+                || MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(contentType)) {
+
+            String fileName = file.getOriginalFilename();
+
+            if (fileName != null
+                    && fileName.toLowerCase().endsWith(".txt")) {
+
+                contentType = MediaType.TEXT_PLAIN_VALUE;
+            }
+        }
+
+        // Build API response
         LeaveRequestResponse response =
                 new LeaveRequestResponse(
+                        authenticatedUser,
                         file.getOriginalFilename(),
                         file.getSize(),
-                        file.getContentType(),
+                        contentType,
                         content,
                         categorizationResult
                                 .getCategory()
@@ -75,7 +102,7 @@ public class LeaveRequestController {
                                 .getMatchedKeywords(),
                         categorizationResult.getReason(),
                         OffsetDateTime.now(),
-                        ociUploadResult.getObjectName(),
+                        file.getOriginalFilename(),
                         ociUploadResult.getObjectId()
                 );
 
