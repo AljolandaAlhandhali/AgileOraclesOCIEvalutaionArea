@@ -61,7 +61,7 @@ public class GlobalExceptionHandler {
                 "File size must not exceed 5 MB."
         );
     }
-
+/**
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>>
     handleGeneralException(
@@ -73,7 +73,7 @@ public class GlobalExceptionHandler {
                 "An unexpected error occurred."
         );
     }
-
+*/
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, Object>>
     handleOciUploadException(
