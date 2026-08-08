@@ -5,6 +5,7 @@ import java.util.List;
 
 public class LeaveRequestResponse {
 
+    private String authenticatedUser;
     private String fileName;
     private long fileSize;
     private String contentType;
@@ -20,6 +21,7 @@ public class LeaveRequestResponse {
     }
 
     public LeaveRequestResponse(
+            String authenticatedUser,
             String fileName,
             long fileSize,
             String contentType,
@@ -31,6 +33,7 @@ public class LeaveRequestResponse {
             String objectName,
             String objectId
     ) {
+        this.authenticatedUser = authenticatedUser;
         this.fileName = fileName;
         this.fileSize = fileSize;
         this.contentType = contentType;
@@ -41,6 +44,14 @@ public class LeaveRequestResponse {
         this.uploadTimestamp = uploadTimestamp;
         this.objectName = objectName;
         this.objectId = objectId;
+    }
+
+    public String getAuthenticatedUser() {
+        return authenticatedUser;
+    }
+
+    public void setAuthenticatedUser(String authenticatedUser) {
+        this.authenticatedUser = authenticatedUser;
     }
 
     public String getFileName() {
@@ -87,9 +98,7 @@ public class LeaveRequestResponse {
         return matchedKeywords;
     }
 
-    public void setMatchedKeywords(
-            List<String> matchedKeywords
-    ) {
+    public void setMatchedKeywords(List<String> matchedKeywords) {
         this.matchedKeywords = matchedKeywords;
     }
 
@@ -105,9 +114,7 @@ public class LeaveRequestResponse {
         return uploadTimestamp;
     }
 
-    public void setUploadTimestamp(
-            OffsetDateTime uploadTimestamp
-    ) {
+    public void setUploadTimestamp(OffsetDateTime uploadTimestamp) {
         this.uploadTimestamp = uploadTimestamp;
     }
 
