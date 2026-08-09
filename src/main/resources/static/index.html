@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Submit and automatically categorize employee leave requests securely.">
+    <title>Intelligent Leave Request</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/css/styles.css" rel="stylesheet">
+</head>
+<body>
+    <div id="initialLoader" class="initial-loader" role="status" aria-live="polite">
+        <div class="loader-card">
+            <div class="spinner-border text-primary" aria-hidden="true"></div>
+            <p>Loading secure workspace...</p>
+        </div>
+    </div>
+
+    <main id="loginView" class="login-page is-hidden">
+        <section class="login-card" aria-labelledby="loginTitle">
+            <div class="login-hero-panel">
+                <div class="brand-mark brand-mark-lg" aria-hidden="true">
+                    <i class="bi bi-shield-check"></i>
+                </div>
+                <span class="eyebrow">Enterprise HR Portal</span>
+                <h1 id="loginTitle">Intelligent Leave Request</h1>
+                <p class="login-description">Submit and automatically categorize employee leave requests securely.</p>
+                <div class="login-feature-grid" aria-label="Application capabilities">
+                    <div>
+                        <i class="bi bi-lock"></i>
+                        <span>OAuth 2.0 protected</span>
+                    </div>
+                    <div>
+                        <i class="bi bi-cpu"></i>
+                        <span>Smart categorization</span>
+                    </div>
+                    <div>
+                        <i class="bi bi-cloud-check"></i>
+                        <span>OCI archival</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="login-action-panel">
+                <div class="security-chip">
+                    <i class="bi bi-patch-check-fill" aria-hidden="true"></i>
+                    Secure employee access
+                </div>
+                <h2>Sign in to continue</h2>
+                <p>Use your Google account to access the leave request dashboard.</p>
+                <div id="loginAlert" class="login-alert is-hidden" role="alert"></div>
+                <a class="btn btn-primary btn-lg login-button" href="/oauth2/authorization/google">
+                    <i class="bi bi-google" aria-hidden="true"></i>
+                    Sign in with Google
+                </a>
+                <p class="privacy-note">Authentication is managed by Spring Security. No credentials are stored in this page.</p>
+            </div>
+        </section>
+    </main>
+
+    <div id="dashboardView" class="app-dashboard is-hidden">
+        <header class="app-header">
+            <div class="container-xl header-inner">
+                <a class="app-brand" href="/" aria-label="Intelligent Leave Request home">
+                    <span class="brand-mark" aria-hidden="true">
+                        <i class="bi bi-shield-check"></i>
+                    </span>
+                    <span>
+                        <strong>Intelligent Leave Request</strong>
+                        <small>HR Leave Management</small>
+                    </span>
+                </a>
+
+                <div class="user-menu" aria-label="Authenticated user">
+                    <div id="userAvatar" class="user-avatar" aria-hidden="true"></div>
+                    <div class="user-copy">
+                        <span id="userName">Employee</span>
+                        <small id="userEmail">employee@example.com</small>
+                    </div>
+                    <button id="logoutButton" class="btn btn-outline-light btn-sm logout-button" type="button">
+                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                        <span>Logout</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="container-xl dashboard-main">
+            <section class="welcome-section">
+                <div>
+                    <span class="eyebrow">Employee Self-Service</span>
+                    <h1 id="welcomeTitle">Welcome</h1>
+                    <p>Submit a leave request document for automatic classification and secure OCI storage.</p>
+                </div>
+                <div class="welcome-status" aria-label="System status">
+                    <span class="status-dot"></span>
+                    Services ready
+                </div>
+            </section>
+
+            <section class="info-grid" aria-label="Application highlights">
+                <article class="info-card">
+                    <div class="info-icon secure-icon" aria-hidden="true">
+                        <i class="bi bi-shield-lock"></i>
+                    </div>
+                    <div>
+                        <h2>Secure Authentication</h2>
+                        <p>Protected with OAuth 2.0</p>
+                    </div>
+                </article>
+                <article class="info-card">
+                    <div class="info-icon smart-icon" aria-hidden="true">
+                        <i class="bi bi-stars"></i>
+                    </div>
+                    <div>
+                        <h2>Smart Categorization</h2>
+                        <p>Automatic leave type detection</p>
+                    </div>
+                </article>
+                <article class="info-card">
+                    <div class="info-icon storage-icon" aria-hidden="true">
+                        <i class="bi bi-cloud-check"></i>
+                    </div>
+                    <div>
+                        <h2>OCI Storage</h2>
+                        <p>Secure document archiving</p>
+                    </div>
+                </article>
+            </section>
+
+            <section class="workspace-grid">
+                <article class="upload-card" aria-labelledby="uploadTitle">
+                    <div class="section-heading">
+                        <span class="section-icon" aria-hidden="true">
+                            <i class="bi bi-upload"></i>
+                        </span>
+                        <div>
+                            <h2 id="uploadTitle">Submit Leave Request</h2>
+                            <p>Upload your leave request document for automatic classification.</p>
+                        </div>
+                    </div>
+
+                    <div id="uploadAlert" class="upload-alert is-hidden" role="alert"></div>
+
+                    <form id="uploadForm" novalidate>
+                        <div id="uploadDropZone" class="upload-dropzone" role="button" tabindex="0" aria-describedby="uploadHelp selectedFileMeta">
+                            <input id="fileInput" class="visually-hidden" type="file" accept=".txt,text/plain" aria-label="Choose a text leave request document">
+                            <div class="dropzone-icon" aria-hidden="true">
+                                <i class="bi bi-file-earmark-text"></i>
+                            </div>
+                            <h3>Drag and drop your file here</h3>
+                            <p>or click to browse from your computer</p>
+                            <span id="uploadHelp" class="support-note">.txt files supported, maximum size 5 MB</span>
+                        </div>
+
+                        <div id="selectedFilePanel" class="selected-file is-hidden" aria-live="polite">
+                            <div class="selected-file-icon" aria-hidden="true">
+                                <i class="bi bi-file-text"></i>
+                            </div>
+                            <div id="selectedFileMeta" class="selected-file-copy">
+                                <strong id="selectedFileName">No file selected</strong>
+                                <span id="selectedFileSize">0 Bytes</span>
+                                <span id="selectedFileType">text/plain</span>
+                            </div>
+                            <button id="removeFileButton" class="btn btn-light btn-sm" type="button">
+                                <i class="bi bi-x-lg" aria-hidden="true"></i>
+                                Remove
+                            </button>
+                        </div>
+
+                        <button id="submitButton" class="btn btn-primary btn-lg submit-button" type="submit">
+                            <span class="submit-ready">
+                                <i class="bi bi-magic" aria-hidden="true"></i>
+                                Analyze &amp; Submit Request
+                            </span>
+                            <span class="submit-processing is-hidden">
+                                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                Processing request...
+                            </span>
+                        </button>
+                    </form>
+                </article>
+
+                <aside class="guidance-card" aria-labelledby="guidanceTitle">
+                    <span class="section-icon muted" aria-hidden="true">
+                        <i class="bi bi-info-circle"></i>
+                    </span>
+                    <h2 id="guidanceTitle">Submission Guidelines</h2>
+                    <p>Use a concise text document that explains the leave reason. The backend validates the file, detects the category, and stores the original document in OCI Object Storage.</p>
+                    <div class="guidance-list">
+                        <div>
+                            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                            Plain text files only
+                        </div>
+                        <div>
+                            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                            Maximum upload size is 5 MB
+                        </div>
+                        <div>
+                            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                            Session cookies are sent securely
+                        </div>
+                    </div>
+                </aside>
+            </section>
+
+            <section id="resultSection" class="result-section is-hidden" aria-labelledby="resultTitle" aria-live="polite">
+                <div class="result-card">
+                    <div class="result-header">
+                        <div class="success-check" aria-hidden="true">
+                            <i class="bi bi-check-lg"></i>
+                        </div>
+                        <div>
+                            <span class="result-kicker">Submission Complete</span>
+                            <h2 id="resultTitle">Successfully uploaded to OCI Object Storage</h2>
+                        </div>
+                    </div>
+
+                    <div class="category-panel">
+                        <span class="detail-label">Leave Category</span>
+                        <span id="categoryBadge" class="category-badge">
+                            <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+                            Other
+                        </span>
+                    </div>
+
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <span class="detail-label">Authenticated User</span>
+                            <strong id="resultUser">Not available</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">File Name</span>
+                            <strong id="resultFileName">Not available</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">File Size</span>
+                            <strong id="resultFileSize">Not available</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Content Type</span>
+                            <strong id="resultContentType">Not available</strong>
+                        </div>
+                        <div class="detail-item detail-wide">
+                            <span class="detail-label">Matched Keywords</span>
+                            <div id="matchedKeywords" class="keyword-list"></div>
+                        </div>
+                        <div class="detail-item detail-wide">
+                            <span class="detail-label">Reason</span>
+                            <strong id="resultReason">Not available</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Upload Timestamp</span>
+                            <strong id="resultTimestamp">Not available</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">OCI Object Name</span>
+                            <strong id="resultObjectName">Not available</strong>
+                        </div>
+                        <div class="detail-item detail-wide">
+                            <span class="detail-label">OCI Object ID</span>
+                            <strong id="resultObjectId" class="object-id">Not available</strong>
+                        </div>
+                    </div>
+
+                    <details class="content-preview">
+                        <summary>
+                            <span>
+                                <i class="bi bi-file-text" aria-hidden="true"></i>
+                                Document Content
+                            </span>
+                            <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                        </summary>
+                        <pre id="resultContent">No document content was returned.</pre>
+                    </details>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="toastContainer" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>
