@@ -33,9 +33,15 @@ public class SecurityConfig {
 
                 .oauth2Login(oauth -> oauth
                         .defaultSuccessUrl(
-                                "/api/auth/user",
+                                "/",
                                 true
                         )
+                )
+
+                .logout(logout -> logout
+                        .logoutUrl("/logout")
+                        .logoutSuccessUrl("/")
+                        .permitAll()
                 )
 
                 .exceptionHandling(exception -> exception
