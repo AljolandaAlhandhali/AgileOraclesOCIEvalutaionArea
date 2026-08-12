@@ -4,6 +4,8 @@
     const API = {
         user: "/api/auth/user",
         upload: "/api/leave-requests/upload",
+        files: "/api/leave-requests/files",
+        download: "/api/leave-requests/download",
         login: "/oauth2/authorization/google",
         logout: "/logout"
     };
@@ -13,6 +15,8 @@
 
     let selectedFile = null;
     let isProcessing = false;
+    let pendingDeleteFile = null;
+    let isDeletingFile = false;
     const elements = {};
 
     document.addEventListener("DOMContentLoaded", function () {
@@ -55,6 +59,18 @@
         elements.resultObjectName = document.getElementById("resultObjectName");
         elements.resultObjectId = document.getElementById("resultObjectId");
         elements.resultContent = document.getElementById("resultContent");
+        elements.uploadedFilesCount = document.getElementById("uploadedFilesCount");
+        elements.refreshFilesButton = document.getElementById("refreshFilesButton");
+        elements.retryFilesButton = document.getElementById("retryFilesButton");
+        elements.uploadedFilesLoading = document.getElementById("uploadedFilesLoading");
+        elements.uploadedFilesEmpty = document.getElementById("uploadedFilesEmpty");
+        elements.uploadedFilesError = document.getElementById("uploadedFilesError");
+        elements.uploadedFilesList = document.getElementById("uploadedFilesList");
+        elements.deleteFileModal = document.getElementById("deleteFileModal");
+        elements.deleteFileModalMessage = document.getElementById("deleteFileModalMessage");
+        elements.deleteFileModalError = document.getElementById("deleteFileModalError");
+        elements.deleteFileCancelButton = document.getElementById("deleteFileCancelButton");
+        elements.deleteFileConfirmButton = document.getElementById("deleteFileConfirmButton");
         elements.toastContainer = document.getElementById("toastContainer");
     }
 
@@ -117,6 +133,28 @@
         });
 
         elements.uploadForm.addEventListener("submit", submitLeaveRequest);
+
+        elements.refreshFilesButton.addEventListener("click", function () {
+            loadUploadedFiles();
+        });
+
+        elements.retryFilesButton.addEventListener("click", function () {
+            loadUploadedFiles();
+        });
+
+        elements.deleteFileCancelButton.addEventListener("click", closeDeleteFileModal);
+        elements.deleteFileConfirmButton.addEventListener("click", deleteSelectedFile);
+        elements.deleteFileModal.addEventListener("click", function (event) {
+            if (event.target.hasAttribute("data-close-delete-modal")) {
+                closeDeleteFileModal();
+            }
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && !elements.deleteFileModal.classList.contains("is-hidden")) {
+                closeDeleteFileModal();
+            }
+        });
     }
 
     async function checkAuthentication() {
@@ -173,6 +211,213 @@
         elements.userEmail.textContent = email;
         elements.welcomeTitle.textContent = "Welcome, " + getWelcomeName(displayName, email);
         renderAvatar(user, displayName, email);
+        loadUploadedFiles();
+    }
+
+    async function loadUploadedFiles() {
+        setUploadedFilesLoading(true);
+
+        try {
+            const response = await fetch(API.files, {
+                method: "GET",
+                credentials: "include"
+            });
+
+            if (response.status === 401) {
+                const message = "Your session has expired. Please sign in again.";
+                renderLogin(message);
+                showToast(message, "danger");
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error("Unable to load uploaded files.");
+            }
+
+            const files = await response.json();
+            renderUploadedFiles(Array.isArray(files) ? files : []);
+        } catch (error) {
+            renderUploadedFilesError();
+        } finally {
+            setUploadedFilesLoading(false);
+        }
+    }
+
+    function renderUploadedFiles(files) {
+        const safeFiles = files
+            .map(normalizeFileInfo)
+            .filter(function (file) {
+                return file.objectName !== "";
+            });
+
+        elements.uploadedFilesList.replaceChildren();
+        elements.uploadedFilesCount.textContent = formatDocumentCount(safeFiles.length);
+        elements.uploadedFilesError.classList.add("is-hidden");
+        elements.uploadedFilesEmpty.classList.toggle("is-hidden", safeFiles.length !== 0);
+
+        safeFiles.forEach(function (file) {
+            const item = document.createElement("div");
+            const icon = createIcon("bi-file-earmark-text");
+            const copy = document.createElement("div");
+            const name = document.createElement("span");
+            const actions = document.createElement("div");
+            const downloadButton = createFileActionButton("btn-outline-success", "bi-download", "Download", "Download " + file.fileName);
+            const deleteButton = createFileActionButton("btn-outline-danger", "bi-trash3", "Delete", "Delete " + file.fileName);
+
+            item.className = "file-list-item";
+            icon.classList.add("file-list-icon");
+            copy.className = "file-list-copy";
+            name.className = "file-list-name";
+            actions.className = "file-row-actions";
+            name.textContent = file.fileName;
+            downloadButton.addEventListener("click", function () {
+                downloadUploadedFile(file, downloadButton);
+            });
+            deleteButton.addEventListener("click", function () {
+                openDeleteFileModal(file);
+            });
+
+            copy.appendChild(name);
+            actions.appendChild(downloadButton);
+            actions.appendChild(deleteButton);
+            item.appendChild(icon);
+            item.appendChild(copy);
+            item.appendChild(actions);
+            elements.uploadedFilesList.appendChild(item);
+        });
+    }
+
+    async function downloadUploadedFile(file, button) {
+        let url = "";
+        setFileActionButtonLoading(button, true, "bi-download", "Download", "Downloading...");
+
+        try {
+            const response = await fetch(API.download + "?objectName=" + encodeURIComponent(file.objectName), {
+                method: "GET",
+                credentials: "include"
+            });
+
+            if (response.status === 401) {
+                const message = "Your session has expired. Please sign in again.";
+                renderLogin(message);
+                showToast(message, "danger");
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error("Unable to download the file.");
+            }
+
+            const blob = await response.blob();
+            url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = file.fileName;
+            link.style.display = "none";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        } catch (error) {
+            showToast("Unable to download the file.", "danger");
+        } finally {
+            if (url) {
+                URL.revokeObjectURL(url);
+            }
+
+            setFileActionButtonLoading(button, false, "bi-download", "Download", "Downloading...");
+        }
+    }
+
+    function openDeleteFileModal(file) {
+        pendingDeleteFile = file;
+        elements.deleteFileModalMessage.textContent = "Are you sure you want to delete '" + file.fileName + "'?";
+        elements.deleteFileModalError.classList.add("is-hidden");
+        setDeleteFileLoading(false);
+        elements.deleteFileModal.classList.remove("is-hidden");
+        elements.deleteFileCancelButton.focus();
+    }
+
+    function closeDeleteFileModal() {
+        if (isDeletingFile) {
+            return;
+        }
+
+        pendingDeleteFile = null;
+        elements.deleteFileModal.classList.add("is-hidden");
+        elements.deleteFileModalMessage.textContent = "Are you sure you want to delete this file?";
+        elements.deleteFileModalError.classList.add("is-hidden");
+        setDeleteFileLoading(false);
+    }
+
+    async function deleteSelectedFile() {
+        if (!pendingDeleteFile || isDeletingFile) {
+            return;
+        }
+
+        setDeleteFileLoading(true);
+
+        try {
+            const response = await fetch(API.files + "?objectName=" + encodeURIComponent(pendingDeleteFile.objectName), {
+                method: "DELETE",
+                credentials: "include"
+            });
+
+            if (response.status === 401) {
+                const message = "Your session has expired. Please sign in again.";
+                setDeleteFileLoading(false);
+                closeDeleteFileModal();
+                renderLogin(message);
+                showToast(message, "danger");
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error("Unable to delete the file.");
+            }
+
+            setDeleteFileLoading(false);
+            closeDeleteFileModal();
+            showToast("File deleted successfully.", "success");
+            loadUploadedFiles();
+        } catch (error) {
+            elements.deleteFileModalError.textContent = "Unable to delete the file.";
+            elements.deleteFileModalError.classList.remove("is-hidden");
+            showToast("Unable to delete the file.", "danger");
+        } finally {
+            setDeleteFileLoading(false);
+        }
+    }
+
+    function renderUploadedFilesError() {
+        elements.uploadedFilesList.replaceChildren();
+        elements.uploadedFilesEmpty.classList.add("is-hidden");
+        elements.uploadedFilesError.classList.remove("is-hidden");
+        elements.uploadedFilesCount.textContent = "0 documents";
+    }
+
+    function setUploadedFilesLoading(loading) {
+        elements.refreshFilesButton.disabled = loading;
+        elements.retryFilesButton.disabled = loading;
+        elements.uploadedFilesLoading.classList.toggle("is-hidden", !loading);
+
+        if (loading) {
+            elements.uploadedFilesEmpty.classList.add("is-hidden");
+            elements.uploadedFilesError.classList.add("is-hidden");
+        }
+    }
+
+    function normalizeFileInfo(value) {
+        const objectName = typeof value === "string" ? value.trim() : "";
+
+        return {
+            objectName: objectName,
+            fileName: getReadableFileName(objectName)
+        };
+    }
+
+    function getReadableFileName(objectName) {
+        const rawName = String(objectName || "").split("/").filter(Boolean).pop() || "Uploaded file";
+        return rawName.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i, "");
     }
 
     function renderAvatar(user, displayName, email) {
@@ -284,6 +529,7 @@
             if (response.ok) {
                 const result = await response.json();
                 renderResult(result);
+                loadUploadedFiles();
                 showUploadAlert("Leave request analyzed and uploaded successfully.", "success");
                 showToast("Leave request analyzed and uploaded successfully.", "success");
                 return;
@@ -438,6 +684,52 @@
         icon.className = "bi " + iconClass;
         icon.setAttribute("aria-hidden", "true");
         return icon;
+    }
+
+    function createSpinner() {
+        const spinner = document.createElement("span");
+        spinner.className = "spinner-border spinner-border-sm";
+        spinner.setAttribute("aria-hidden", "true");
+        return spinner;
+    }
+
+    function createFileActionButton(buttonClass, iconClass, label, accessibleLabel) {
+        const button = document.createElement("button");
+        button.className = "btn btn-sm file-action-button " + buttonClass;
+        button.type = "button";
+        button.title = accessibleLabel;
+        button.setAttribute("aria-label", accessibleLabel);
+        button.appendChild(createIcon(iconClass));
+        button.appendChild(document.createTextNode(label));
+        return button;
+    }
+
+    function setFileActionButtonLoading(button, loading, iconClass, label, loadingLabel) {
+        if (!button) {
+            return;
+        }
+
+        if (loading) {
+            button.disabled = true;
+            button.replaceChildren(createSpinner(), document.createTextNode(loadingLabel));
+            return;
+        }
+
+        button.disabled = false;
+        button.replaceChildren(createIcon(iconClass), document.createTextNode(label));
+    }
+
+    function setDeleteFileLoading(loading) {
+        isDeletingFile = loading;
+        elements.deleteFileCancelButton.disabled = loading;
+        elements.deleteFileConfirmButton.disabled = loading;
+
+        if (loading) {
+            elements.deleteFileConfirmButton.replaceChildren(createSpinner(), document.createTextNode("Deleting..."));
+            return;
+        }
+
+        elements.deleteFileConfirmButton.replaceChildren(createIcon("bi-trash3"), document.createTextNode("Delete"));
     }
 
     function setProcessing(processing) {
@@ -604,6 +896,10 @@
 
     function formatDecimal(value) {
         return value >= 10 ? value.toFixed(1) : value.toFixed(2);
+    }
+
+    function formatDocumentCount(count) {
+        return count + " " + (count === 1 ? "document" : "documents");
     }
 
     function formatTimestamp(value) {
