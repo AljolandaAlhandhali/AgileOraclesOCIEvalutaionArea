@@ -19,6 +19,16 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.OffsetDateTime;
 
+import com.agileoracles.leave_portal_app.config.OciProperties;
+import com.agileoracles.leave_portal_app.model.LeaveRequest;
+import com.agileoracles.leave_portal_app.repository.LeaveRequestRepository;
+import org.springframework.web.bind.annotation.GetMapping;
+import java.util.List;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ContentDisposition;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.beans.factory.annotation.Value;
+
 @RestController
 @RequestMapping("/api/leave-requests")
 public class LeaveRequestController {
@@ -27,17 +37,26 @@ public class LeaveRequestController {
     private final FileContentService fileContentService;
     private final LeaveCategorizationService leaveCategorizationService;
     private final OciObjectStorageService ociObjectStorageService;
+    private final LeaveRequestRepository leaveRequestRepository;
+    private final OciProperties ociProperties;
+    private final String adminEmail;
 
     public LeaveRequestController(
             FileValidationService fileValidationService,
             FileContentService fileContentService,
             LeaveCategorizationService leaveCategorizationService,
-            OciObjectStorageService ociObjectStorageService
+            OciObjectStorageService ociObjectStorageService,
+            LeaveRequestRepository leaveRequestRepository,
+            OciProperties ociProperties,
+            @Value("${app.admin-email}") String adminEmail
     ) {
         this.fileValidationService = fileValidationService;
         this.fileContentService = fileContentService;
         this.leaveCategorizationService = leaveCategorizationService;
         this.ociObjectStorageService = ociObjectStorageService;
+        this.leaveRequestRepository = leaveRequestRepository;
+        this.ociProperties = ociProperties;
+        this.adminEmail = adminEmail;
     }
 
     @PostMapping(
@@ -65,11 +84,20 @@ public class LeaveRequestController {
                 ociObjectStorageService.upload(file);
 
         // Get authenticated user email
+        if (oauth2User == null) {
+            throw new IllegalStateException(
+                    "Authenticated user is required."
+            );
+        }
+
         String authenticatedUser =
                 oauth2User.getAttribute("email");
 
-        if (authenticatedUser == null || authenticatedUser.isBlank()) {
-            authenticatedUser = oauth2User.getName();
+        if (authenticatedUser == null
+                || authenticatedUser.isBlank()) {
+
+            authenticatedUser =
+                    oauth2User.getName();
         }
 
         // Resolve content type
@@ -87,6 +115,51 @@ public class LeaveRequestController {
             }
         }
 
+        // Save upload metadata to Oracle Database
+        OffsetDateTime uploadTimestamp =
+                OffsetDateTime.now();
+
+        LeaveRequest leaveRequest =
+                new LeaveRequest();
+
+        leaveRequest.setUserEmail(
+                authenticatedUser
+        );
+
+        leaveRequest.setAttachedFilename(
+                file.getOriginalFilename()
+        );
+
+        leaveRequest.setReasonForLeave(
+                content
+        );
+
+        leaveRequest.setLeaveCategory(
+                categorizationResult
+                        .getCategory()
+                        .getDisplayName()
+        );
+
+        leaveRequest.setCreatedAt(
+                uploadTimestamp
+        );
+
+        leaveRequest.setOciObjectName(
+                ociUploadResult.getObjectName()
+        );
+
+        leaveRequest.setOciObjectId(
+                ociUploadResult.getObjectId()
+        );
+
+        leaveRequest.setOciBucketName(
+                ociProperties.getBucketName()
+        );
+
+        leaveRequestRepository.save(
+                leaveRequest
+        );
+
         // Build API response
         LeaveRequestResponse response =
                 new LeaveRequestResponse(
@@ -101,11 +174,190 @@ public class LeaveRequestController {
                         categorizationResult
                                 .getMatchedKeywords(),
                         categorizationResult.getReason(),
-                        OffsetDateTime.now(),
-                        file.getOriginalFilename(),
+                        uploadTimestamp,
+                        ociUploadResult.getObjectName(),
                         ociUploadResult.getObjectId()
                 );
 
         return ResponseEntity.ok(response);
     }
+
+    @GetMapping("/files")
+    public ResponseEntity<List<String>> listFiles(
+            @AuthenticationPrincipal OAuth2User oauth2User
+    ) {
+
+        String userEmail =
+                getAuthenticatedUserEmail(
+                        oauth2User
+                );
+
+        List<LeaveRequest> requests;
+
+        // Admin See all files
+        if (isAdmin(userEmail)) {
+            requests = leaveRequestRepository.findAll();
+        }
+
+        // Other users see your files
+        else {
+            requests = leaveRequestRepository.findByUserEmailOrderByCreatedAtDesc(userEmail);
+        }
+
+        List<String> files =
+                requests.stream()
+                        .map(
+                                LeaveRequest::getOciObjectName
+                        )
+                        .toList();
+
+        return ResponseEntity.ok(files);
+    }
+
+    @GetMapping("/download")
+    public ResponseEntity<byte[]> downloadFile(
+            @RequestParam("objectName") String objectName,
+            @AuthenticationPrincipal OAuth2User oauth2User
+    ) {
+
+        String userEmail =
+                getAuthenticatedUserEmail(
+                        oauth2User
+                );
+
+        LeaveRequest leaveRequest;
+
+        if (isAdmin(userEmail)) {
+
+            leaveRequest =
+                    leaveRequestRepository
+                            .findByOciObjectName(objectName)
+                            .orElseThrow(() ->
+                                    new IllegalArgumentException(
+                                            "File not found."
+                                    )
+                            );
+
+        } else {
+
+            leaveRequest =
+                    leaveRequestRepository
+                            .findByOciObjectNameAndUserEmail(
+                                    objectName,
+                                    userEmail
+                            )
+                            .orElseThrow(() ->
+                                    new IllegalArgumentException(
+                                            "File not found or access denied."
+                                    )
+                            );
+        }
+
+        byte[] fileContent =
+                ociObjectStorageService
+                        .downloadObject(
+                                leaveRequest.getOciObjectName()
+                        );
+
+        String fileName =
+                leaveRequest.getAttachedFilename();
+
+        ContentDisposition contentDisposition =
+                ContentDisposition
+                        .attachment()
+                        .filename(fileName)
+                        .build();
+
+        return ResponseEntity.ok()
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        contentDisposition.toString()
+                )
+                .contentType(
+                        MediaType.APPLICATION_OCTET_STREAM
+                )
+                .body(fileContent);
+    }
+
+    @DeleteMapping("/files")
+    public ResponseEntity<String> deleteFile(
+            @RequestParam("objectName") String objectName,
+            @AuthenticationPrincipal OAuth2User oauth2User
+    ) {
+
+        String userEmail =
+                getAuthenticatedUserEmail(
+                        oauth2User
+                );
+
+        LeaveRequest leaveRequest;
+
+        if (isAdmin(userEmail)) {
+
+            leaveRequest =
+                    leaveRequestRepository
+                            .findByOciObjectName(objectName)
+                            .orElseThrow(() ->
+                                    new IllegalArgumentException(
+                                            "File not found."
+                                    )
+                            );
+
+        } else {
+
+            leaveRequest =
+                    leaveRequestRepository
+                            .findByOciObjectNameAndUserEmail(
+                                    objectName,
+                                    userEmail
+                            )
+                            .orElseThrow(() ->
+                                    new IllegalArgumentException(
+                                            "File not found or access denied."
+                                    )
+                            );
+        }
+
+        ociObjectStorageService.deleteObject(
+                objectName
+        );
+
+        leaveRequestRepository.delete(
+                leaveRequest
+        );
+
+        return ResponseEntity.ok(
+                "File deleted successfully."
+        );
+    }
+
+    private String getAuthenticatedUserEmail(
+            OAuth2User oauth2User
+    ) {
+
+        if (oauth2User == null) {
+            throw new IllegalStateException(
+                    "Authenticated user is required."
+            );
+        }
+
+        String email =
+                oauth2User.getAttribute("email");
+
+        if (email == null || email.isBlank()) {
+            email = oauth2User.getName();
+        }
+
+        return email;
+    }
+
+    private boolean isAdmin(
+            String userEmail
+    ) {
+
+        return adminEmail.equalsIgnoreCase(
+                userEmail
+        );
+    }
+
 }
