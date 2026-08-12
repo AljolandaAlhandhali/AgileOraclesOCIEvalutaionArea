@@ -11,6 +11,10 @@ A Spring Boot HR leave management application that authenticates employees with 
 - Automatic leave category detection based on request content
 - OCI Object Storage upload for secure document archiving
 - Result panel showing category, matched keywords, authenticated user, file metadata, upload timestamp, OCI object name, and OCI object ID
+- Uploaded Files section for viewing documents stored in OCI Object Storage
+- Clean display names for OCI object names such as `uuid-file-name.txt` -> `file-name.txt`
+- File download through the Spring Boot backend
+- File deletion with confirmation and automatic list refresh
 - Professional error handling for validation, authentication, upload, and server errors
 
 ## Tech Stack
@@ -33,6 +37,7 @@ src/main/java/com/agileoracles/leave_portal_app/
   dto/
   exception/
   model/
+  repository/
   service/
 
 src/main/resources/
@@ -145,6 +150,37 @@ Successful response example:
 }
 ```
 
+List uploaded files:
+
+```http
+GET /api/leave-requests/files
+```
+
+Example response:
+
+```json
+[
+  "aljolanda/leave-requests/14e02daa-101c-4409-b93f-829130551ed2-test-leave.txt",
+  "aljolanda/leave-requests/43232287-7ff7-4ece-877e-f3ae557529e2-sick-leave.txt"
+]
+```
+
+The frontend displays readable names such as `test-leave.txt` and keeps the full object name internally for backend calls.
+
+Download uploaded file:
+
+```http
+GET /api/leave-requests/download?objectName={encodedObjectName}
+```
+
+Delete uploaded file:
+
+```http
+DELETE /api/leave-requests/files?objectName={encodedObjectName}
+```
+
+The frontend URL-encodes the full OCI object name with `encodeURIComponent(objectName)` before calling download or delete.
+
 ## Frontend Behavior
 
 - Unauthenticated users see a professional Google sign-in screen.
@@ -154,6 +190,11 @@ Successful response example:
 - Upload uses `FormData` and browser-managed multipart boundaries.
 - Fetch requests use relative URLs and `credentials: "include"`.
 - Backend validation and upload errors are shown as user-friendly alerts and toast notifications.
+- Uploaded files load automatically after login.
+- Uploaded files can be refreshed without reloading the browser page.
+- File downloads are triggered in the browser using the clean readable file name.
+- File deletion requires confirmation before calling the backend.
+- The uploaded-files list refreshes automatically after successful upload or delete.
 
 ## Error Handling
 
@@ -162,6 +203,9 @@ Successful response example:
 - `413`: Shows `File size must not exceed 5 MB.`
 - `500`: Shows a generic processing error.
 - `502`: Shows an OCI Object Storage upload error.
+- File listing failures show `Unable to load uploaded files.` with a retry action.
+- Download failures show `Unable to download the file.`
+- Delete failures show `Unable to delete the file.`
 
 Raw stack traces are not displayed in the frontend.
 
@@ -179,6 +223,14 @@ On Windows PowerShell:
 .\mvnw.cmd test
 ```
 
+Build without running tests:
+
+```powershell
+.\mvnw.cmd -DskipTests package
+```
+
+If JPA persistence is enabled, make sure the datasource URL and dialect are configured before running the full Spring Boot context test.
+
 ## Demo Checklist
 
 - Open `http://localhost:8081/` and confirm the frontend loads.
@@ -188,6 +240,12 @@ On Windows PowerShell:
 - Confirm the leave category appears in the result panel.
 - Confirm matched keywords appear as badges.
 - Confirm the OCI Object ID appears.
+- Confirm Uploaded Files loads after login.
+- Confirm uploaded file names are shown in readable form without the UUID prefix.
+- Click Refresh and confirm the file list reloads without a full browser refresh.
+- Download a file and confirm it uses the clean file name.
+- Delete a file, cancel once, then confirm deletion and verify the list refreshes.
+- Upload a new `.txt` file and confirm it appears in Uploaded Files automatically.
 - Try an unsupported file type and confirm validation messaging.
 - Confirm unauthenticated users cannot call protected `/api/**` endpoints.
 - Resize the browser or use mobile view to confirm the responsive layout.
