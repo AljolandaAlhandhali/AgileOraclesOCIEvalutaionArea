@@ -12,6 +12,8 @@ public class OciProperties {
     private String bucketName;
     private String configFile;
     private String profile = "DEFAULT";
+    private String authMode;
+    private String objectPrefix;
 
     public String getRegion() {
         return region;
@@ -51,5 +53,21 @@ public class OciProperties {
 
     public void setProfile(String profile) {
         this.profile = profile;
+    }
+
+    public String getAuthMode() {
+        return authMode;
+    }
+
+    public void setAuthMode(String authMode) {
+        this.authMode = authMode;
+    }
+
+    public String getObjectPrefix() {
+        return objectPrefix;
+    }
+
+    public void setObjectPrefix(String objectPrefix) {
+        this.objectPrefix = objectPrefix;
     }
 }
