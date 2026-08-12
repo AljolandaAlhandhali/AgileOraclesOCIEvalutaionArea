@@ -205,6 +205,47 @@
                 </aside>
             </section>
 
+            <section class="files-section" aria-labelledby="uploadedFilesTitle">
+                <article class="files-card">
+                    <div class="files-header">
+                        <div class="section-heading files-heading">
+                            <span class="section-icon" aria-hidden="true">
+                                <i class="bi bi-folder2-open"></i>
+                            </span>
+                            <div>
+                                <h2 id="uploadedFilesTitle">Uploaded Files</h2>
+                                <p>Documents stored in OCI Object Storage</p>
+                            </div>
+                        </div>
+
+                        <div class="files-actions">
+                            <span id="uploadedFilesCount" class="files-count">0 documents</span>
+                            <button id="refreshFilesButton" class="btn btn-outline-primary btn-sm refresh-files-button" type="button">
+                                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                                Refresh
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="uploadedFilesLoading" class="files-state" role="status" aria-live="polite">
+                        <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
+                        Loading uploaded files...
+                    </div>
+
+                    <div id="uploadedFilesEmpty" class="files-state is-hidden" aria-live="polite">
+                        <i class="bi bi-folder" aria-hidden="true"></i>
+                        No uploaded files yet.
+                    </div>
+
+                    <div id="uploadedFilesError" class="files-error is-hidden" role="alert">
+                        <span>Unable to load uploaded files.</span>
+                        <button id="retryFilesButton" class="btn btn-outline-danger btn-sm" type="button">Retry</button>
+                    </div>
+
+                    <div id="uploadedFilesList" class="files-list" aria-live="polite"></div>
+                </article>
+            </section>
+
             <section id="resultSection" class="result-section is-hidden" aria-labelledby="resultTitle" aria-live="polite">
                 <div class="result-card">
                     <div class="result-header">
@@ -277,6 +318,36 @@
                 </div>
             </section>
         </main>
+    </div>
+
+    <div id="deleteFileModal" class="delete-file-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="deleteFileModalTitle" aria-describedby="deleteFileModalMessage">
+        <div class="delete-file-backdrop" data-close-delete-modal></div>
+        <div class="delete-file-panel">
+            <div class="delete-file-header">
+                <span class="delete-file-icon" aria-hidden="true">
+                    <i class="bi bi-trash3"></i>
+                </span>
+                <div>
+                    <span class="detail-label">Permanent Action</span>
+                    <h2 id="deleteFileModalTitle">Delete File?</h2>
+                </div>
+            </div>
+
+            <div class="delete-file-body">
+                <p id="deleteFileModalMessage">Are you sure you want to delete this file?</p>
+                <div id="deleteFileModalError" class="delete-file-error is-hidden" role="alert">
+                    Unable to delete the file.
+                </div>
+            </div>
+
+            <div class="delete-file-footer">
+                <button id="deleteFileCancelButton" class="btn btn-light" type="button">Cancel</button>
+                <button id="deleteFileConfirmButton" class="btn btn-danger" type="button">
+                    <i class="bi bi-trash3" aria-hidden="true"></i>
+                    Delete
+                </button>
+            </div>
+        </div>
     </div>
 
     <div id="toastContainer" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
