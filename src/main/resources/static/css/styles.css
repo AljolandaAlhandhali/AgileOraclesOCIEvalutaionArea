@@ -457,6 +457,7 @@ summary,
 .info-card,
 .upload-card,
 .guidance-card,
+.files-card,
 .result-card {
     border: 1px solid rgba(219, 228, 240, 0.92);
     border-radius: var(--radius-lg);
@@ -505,7 +506,8 @@ summary,
 
 .info-card h2,
 .guidance-card h2,
-.upload-card h2 {
+.upload-card h2,
+.files-card h2 {
     margin: 0;
     color: var(--color-navy);
     font-size: 1rem;
@@ -516,6 +518,7 @@ summary,
 .info-card p,
 .guidance-card p,
 .upload-card p,
+.files-card p,
 .section-heading p {
     margin: 0.25rem 0 0;
     color: var(--color-muted);
@@ -531,6 +534,7 @@ summary,
 
 .upload-card,
 .guidance-card,
+.files-card,
 .result-card {
     padding: 1.5rem;
 }
@@ -700,6 +704,233 @@ summary,
 .guidance-list i {
     color: var(--color-green);
     font-size: 1.05rem;
+}
+
+.files-section {
+    margin-top: 1rem;
+}
+
+.files-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.files-heading {
+    margin-bottom: 0;
+}
+
+.files-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex: 0 0 auto;
+}
+
+.files-count {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    padding: 0.35rem 0.7rem;
+    color: #1f3b65;
+    border-radius: 999px;
+    background: #eaf2ff;
+    font-size: 0.82rem;
+    font-weight: 900;
+    white-space: nowrap;
+}
+
+.refresh-files-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border-radius: 999px;
+    font-weight: 800;
+}
+
+.files-list {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.file-list-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.9rem;
+    min-width: 0;
+    padding: 0.95rem 1rem;
+    border: 1px solid #e6edf6;
+    border-radius: 18px;
+    background: #ffffff;
+}
+
+.file-list-icon {
+    width: 2.45rem;
+    height: 2.45rem;
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    color: var(--color-blue);
+    border-radius: 12px;
+    background: #eaf2ff;
+    font-size: 1.15rem;
+}
+
+.file-list-copy {
+    min-width: 0;
+    display: grid;
+    gap: 0.1rem;
+}
+
+.file-list-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-list-name {
+    color: var(--color-navy);
+    font-weight: 900;
+}
+
+.file-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.file-action-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 999px;
+    font-weight: 800;
+}
+
+.files-state,
+.files-error {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 4.5rem;
+    padding: 1rem;
+    border-radius: 18px;
+    background: #f8fafc;
+    color: var(--color-muted);
+    font-weight: 800;
+}
+
+.files-state i {
+    color: #94a3b8;
+    font-size: 1.35rem;
+}
+
+.files-error {
+    justify-content: space-between;
+    color: var(--color-red);
+    border: 1px solid rgba(180, 35, 24, 0.18);
+    background: var(--color-red-soft);
+}
+
+.delete-file-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2600;
+    display: grid;
+    place-items: center;
+    padding: 1.25rem;
+}
+
+.delete-file-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(7, 24, 45, 0.62);
+    backdrop-filter: blur(8px);
+}
+
+.delete-file-panel {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 34rem);
+    overflow: hidden;
+    border: 1px solid rgba(219, 228, 240, 0.92);
+    border-radius: 28px;
+    background: #ffffff;
+    box-shadow: 0 28px 70px rgba(7, 24, 45, 0.30);
+    animation: resultReveal 220ms ease both;
+}
+
+.delete-file-header {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1.25rem 1.35rem;
+    border-bottom: 1px solid var(--color-border);
+    background: #f8fbff;
+}
+
+.delete-file-icon {
+    width: 3rem;
+    height: 3rem;
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    color: var(--color-red);
+    border-radius: 16px;
+    background: var(--color-red-soft);
+    font-size: 1.35rem;
+}
+
+.delete-file-header h2 {
+    margin: 0;
+    color: var(--color-navy);
+    font-size: 1.45rem;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+}
+
+.delete-file-body {
+    padding: 1.25rem 1.35rem;
+}
+
+.delete-file-body p {
+    margin: 0;
+    color: #334155;
+    line-height: 1.65;
+}
+
+.delete-file-error {
+    margin-top: 1rem;
+    padding: 0.85rem 1rem;
+    color: var(--color-red);
+    border: 1px solid rgba(180, 35, 24, 0.18);
+    border-radius: 14px;
+    background: var(--color-red-soft);
+    font-weight: 800;
+}
+
+.delete-file-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.65rem;
+    padding: 1rem 1.35rem 1.25rem;
+    border-top: 1px solid var(--color-border);
+    background: #f8fbff;
+}
+
+.delete-file-footer .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-width: 7rem;
+    border-radius: 999px;
+    font-weight: 800;
 }
 
 .result-section {
@@ -1101,9 +1332,65 @@ summary,
     .welcome-section,
     .upload-card,
     .guidance-card,
+    .files-card,
     .result-card {
         padding: 1rem;
         border-radius: 22px;
+    }
+
+    .files-header,
+    .files-actions,
+    .files-error {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .files-actions,
+    .refresh-files-button,
+    .files-error button {
+        width: 100%;
+    }
+
+    .refresh-files-button,
+    .files-error button {
+        justify-content: center;
+    }
+
+    .file-list-item {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .file-row-actions {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    .file-action-button {
+        flex: 1 1 8rem;
+        justify-content: center;
+    }
+
+    .delete-file-modal {
+        padding: 0.75rem;
+    }
+
+    .delete-file-panel {
+        border-radius: 22px;
+    }
+
+    .delete-file-header,
+    .delete-file-body,
+    .delete-file-footer {
+        padding-right: 1rem;
+        padding-left: 1rem;
+    }
+
+    .delete-file-footer {
+        flex-direction: column-reverse;
+    }
+
+    .delete-file-footer .btn {
+        width: 100%;
     }
 
     .upload-dropzone {
